@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Research Brief: From Modelica to Lean 4</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --ok: #15803d;
+    --ok-soft: #f0fdf4;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+  }
+  header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    margin-bottom: 18px;
+  }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--muted);
+  }
+  .badge.ok {
+    background: var(--ok-soft);
+    border-color: #bbf7d0;
+    color: var(--ok);
+  }
+  .badge.accent {
+    background: var(--accent-soft);
+    border-color: #bfdbfe;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .header-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  button.btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  button.btn:hover { background: var(--surface-alt); }
+  button.btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.btn.primary:hover { filter: brightness(0.95); }
+
+  nav.tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  nav.tabs button {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  nav.tabs button.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: #fff;
+  }
+
+  .panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    margin-bottom: 18px;
+  }
+  .panel.active { display: block; }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 19px;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    margin: 20px 0 8px;
+    font-size: 15px;
+    color: var(--text);
+  }
+  p { margin: 0 0 12px; color: var(--text); }
+  .muted { color: var(--muted); }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .kpi {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    background: var(--surface-alt);
+  }
+  .kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi .value { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-alt);
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .pill-ok {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ok-soft);
+    color: var(--ok);
+    border: 1px solid #bbf7d0;
+  }
+  .callout {
+    border-left: 4px solid var(--warn);
+    background: var(--warn-soft);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  .callout.info {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .svg-wrap {
+    overflow-x: auto;
+    padding: 10px 0;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 70px;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .bar-track {
+    height: 16px;
+    background: var(--surface-alt);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .bar-fill.lean { background: var(--ok); }
+  .bar-time {
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    color: #cbd5e1;
+    padding: 8px 14px;
+    border-radius: 8px 8px 0 0;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre {
+    margin: 0 0 16px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 14px 16px;
+    border-radius: 0 0 8px 8px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  ul { margin: 8px 0 14px; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 24px;
+  }
+
+  @media print {
+    body { background: #fff; }
+    .container { max-width: 100%; padding: 0; }
+    nav.tabs, .header-actions, .copy-btn { display: none !important; }
+    .panel { display: block !important; border: none; border-bottom: 1px solid #ddd; border-radius: 0; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge-row">
+      <span class="badge ok">POC Verified on Colab</span>
+      <span class="badge accent">OpenModelica + Lean 4.37.1</span>
+      <span class="badge">Zero Mathlib Download</span>
+      <span class="badge">Drive-Checkpointed</span>
+    </div>
+    <h1>From Modelica to Lean 4: Machine-Checked Stability Certificates</h1>
+    <p class="subtitle">
+      Research brief &amp; live proof-of-concept for verifying continuous engineering models with AI-synthesized certificates and the Lean 4 kernel.
+    </p>
+    <div class="header-actions">
+      <button class="btn primary" onclick="window.print()">Print / Save as PDF</button>
+      <button class="btn" onclick="switchTab('proof')">View Lean 4 Proof</button>
+      <button class="btn" onclick="switchTab('gaps')">Honest Limitations &amp; Next Steps</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="overview" onclick="switchTab('overview')">Overview &amp; Gap</button>
+    <button data-tab="pipeline" onclick="switchTab('pipeline')">Architecture</button>
+    <button data-tab="results" onclick="switchTab('results')">Live Colab Results</button>
+    <button data-tab="proof" onclick="switchTab('proof')">Modelica &amp; Lean 4 Code</button>
+    <button data-tab="gaps" onclick="switchTab('gaps')">Limitations &amp; Roadmap</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="panel active">
+    <h2>1. Research Concept &amp; Literature Gap</h2>
+    <p>
+      Recent AI-for-control systems propose stability certificates using LLMs or neural networks, then check them formally—but almost exclusively on <strong>hand-transcribed equations</strong>. Meanwhile, engineering control teams model physical systems in <strong>Modelica</strong> and rely on simulation rather than formal proofs.
+    </p>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">End-to-End POC Time</div>
+        <div class="value">2.11s</div>
+        <div class="sub">After tool install on Colab</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Lean 4 Kernel Check</div>
+        <div class="value">1.204s</div>
+        <div class="sub"><code>lean_rc = 0</code> (v4.37.1)</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Max Real Eigenvalue</div>
+        <div class="value">-0.280989</div>
+        <div class="sub">DCMotorPI closed-loop</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Theorems Verified</div>
+        <div class="value">10 / 10</div>
+        <div class="sub">Pure Lean 4 (<code>decide</code>)</div>
+      </div>
+    </div>
+
+    <h3>How This Differs From Prior Work</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Prior Work</th>
+          <th>What Is Missing</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>AI certificates + Lean</td>
+          <td><code>LLM2Cert</code>, <code>DynaCertBench</code></td>
+          <td>Hand-written benchmark equations, not engineering <code>.mo</code> models</td>
+        </tr>
+        <tr>
+          <td>Control theory in Lean</td>
+          <td>Recent Lean stability &amp; Lyapunov-for-ODEs libraries</td>
+          <td>Mathematical foundations only; not linked to Modelica</td>
+        </tr>
+        <tr>
+          <td>Modelica formal semantics</td>
+          <td>York group (Isabelle/UTP)</td>
+          <td>Flat continuous subset in Isabelle, not Lean; no AI search</td>
+        </tr>
+        <tr>
+          <td>Verified Modelica compiler</td>
+          <td><code>rumoca_lean</code> (CogniPilot)</td>
+          <td>Proves compiler equivalence on tiny profiles (<code>der(x) = 1</code>), not stability/safety</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <strong>Target Venues:</strong> CAV, HSCC, CDC, or NeurIPS (if emphasizing the hybrid AI synthesis + decision-model routing loop).
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section id="tab-pipeline" class="panel">
+    <h2>2. Proposed Pipeline Architecture</h2>
+    <p class="muted">
+      Separating proposal (AI + numerical solvers) from verification (Lean 4 kernel) ensures every accepted certificate is machine-checked without trusting the LLM or numerical solver.
+    </p>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 880 180" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Modelica to Lean 4 Pipeline">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="#475569" />
+          </marker>
+          <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="#1d4ed8" />
+          </marker>
+        </defs>
+        <!-- Boxes -->
+        <rect x="10" y="34" width="135" height="68" rx="8" fill="#f1f5f9" stroke="#cbd5e1" />
+        <text x="77" y="63" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Modelica (.mo)</text>
+        <text x="77" y="83" text-anchor="middle" font-size="11" fill="#475569">MSL / Buildings</text>
+
+        <line x1="145" y1="68" x2="177" y2="68" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <rect x="180" y="34" width="140" height="68" rx="8" fill="#eff6ff" stroke="#93c5fd" />
+        <text x="250" y="63" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">omc Flatten</text>
+        <text x="250" y="83" text-anchor="middle" font-size="11" fill="#3b82f6">Flat DAE / ODE</text>
+
+        <line x1="320" y1="68" x2="352" y2="68" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <rect x="355" y="34" width="155" height="68" rx="8" fill="#eff6ff" stroke="#93c5fd" />
+        <text x="432" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Translate &amp; Check</text>
+        <text x="432" y="79" text-anchor="middle" font-size="11" fill="#3b82f6">Exact rationals</text>
+        <text x="432" y="93" text-anchor="middle" font-size="10" fill="#475569">Residual = 0 check</text>
+
+        <line x1="510" y1="68" x2="542" y2="68" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <rect x="545" y="34" width="155" height="68" rx="8" fill="#fffbeb" stroke="#fcd34d" />
+        <text x="622" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">AI + SOS Search</text>
+        <text x="622" y="79" text-anchor="middle" font-size="11" fill="#b45309">Gemini + Jev router</text>
+        <text x="622" y="93" text-anchor="middle" font-size="10" fill="#78350f">Exact LDLᵀ rounding</text>
+
+        <line x1="700" y1="68" x2="732" y2="68" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <rect x="735" y="34" width="135" height="68" rx="8" fill="#f0fdf4" stroke="#86efac" />
+        <text x="802" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Lean 4 Kernel</text>
+        <text x="802" y="79" text-anchor="middle" font-size="11" fill="#15803d">Formal proof</text>
+        <text x="802" y="93" text-anchor="middle" font-size="10" fill="#166534">Zero trust gap</text>
+
+        <!-- Feedback loop -->
+        <path d="M 802 102 L 802 146 L 622 146 L 622 105" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrowBlue)" />
+        <text x="712" y="164" text-anchor="middle" font-size="11" font-weight="600" fill="#1d4ed8">Counterexample / failure feedback</text>
+      </svg>
+    </div>
+
+    <h3>Where Decision Models (e.g., Jev) Fit</h3>
+    <p>
+      Non-generative "System One" decision models output fast, calibrated typed decisions (<code>Choice</code>, <code>Score</code>, boolean probability) instead of prose. In this pipeline, they complement generative LLMs and formal verifiers:
+    </p>
+    <ul>
+      <li><strong>Batch triage:</strong> Screen large Modelica libraries (MSL, Buildings) cheaply to prioritize continuous, candidate models before heavy symbolic runs.</li>
+      <li><strong>Retry routing:</strong> On Lean/SOS failure, decide whether to adjust the certificate template, increase SOS degree, search for a counterexample, or abort.</li>
+      <li><strong>Candidate pre-ranking:</strong> Score candidate certificates before invoking expensive solvers or Lean checking.</li>
+      <li><strong>Soundness boundary:</strong> Decision models never certify stability—only the Lean 4 kernel does.</li>
+    </ul>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="tab-results" class="panel">
+    <h2>3. Verified Colab POC Results</h2>
+    <p>
+      Executed live on Google Colab with atomic JSON checkpoints saved to <code>/content/drive/MyDrive/modelica_lean_poc/</code> for crash-safe resumption. Test system: <strong>DC motor with PI speed controller</strong> (<code>DCMotorPI.mo</code>) with exact rational parameters:
+      <code>R=2, L=1/2, Kt=1/10, Ke=1/10, J=1/50, b=1/100, Kp=5, Ki=20, w_ref=10</code>
+      (equilibrium: <code>i*=1, w*=10, z*=3/20, u*=3</code>).
+    </p>
+
+    <h3>Step-by-Step Timing Breakdown (Total: 2.108s)</h3>
+    <div style="margin: 16px 0 20px;">
+      <div class="bar-row"><span>01_env (omc + Lean 4.37.1)</span><div class="bar-track"><div class="bar-fill" style="width: 37%;"></div></div><span class="bar-time">0.443s</span></div>
+      <div class="bar-row"><span>02_modelica_model</span><div class="bar-track"><div class="bar-fill" style="width: 2%;"></div></div><span class="bar-time">0.008s</span></div>
+      <div class="bar-row"><span>03_flatten (real <code>omc</code>)</span><div class="bar-track"><div class="bar-fill" style="width: 18%;"></div></div><span class="bar-time">0.211s</span></div>
+      <div class="bar-row"><span>04_translate_and_check</span><div class="bar-track"><div class="bar-fill" style="width: 1%;"></div></div><span class="bar-time">0.000s</span></div>
+      <div class="bar-row"><span>05_synthesize_lyapunov</span><div class="bar-track"><div class="bar-fill" style="width: 19%;"></div></div><span class="bar-time">0.230s</span></div>
+      <div class="bar-row"><span>06_generate_and_verify_lean</span><div class="bar-track"><div class="bar-fill lean" style="width: 100%;"></div></div><span class="bar-time">1.204s</span></div>
+      <div class="bar-row"><span>07_summary_report</span><div class="bar-track"><div class="bar-fill" style="width: 2%;"></div></div><span class="bar-time">0.012s</span></div>
+    </div>
+
+    <h3>Exact Verification Output</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Check</th>
+          <th>Result</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>OpenModelica version</td>
+          <td><span class="pill-ok">PASS</span></td>
+          <td><code>v1.28.0-dev.beta.2+cmake</code> (flattened <code>DCMotorPI.mo</code>)</td>
+        </tr>
+        <tr>
+          <td>Lean 4 version</td>
+          <td><span class="pill-ok">PASS</span></td>
+          <td><code>4.37.1</code> (Release, zero Mathlib download)</td>
+        </tr>
+        <tr>
+          <td>Lyapunov equation</td>
+          <td><span class="pill-ok">PASS</span></td>
+          <td>Exact rational solve of A<sup>T</sup>P + PA = &minus;I (max denom <code>30800</code>)</td>
+        </tr>
+        <tr>
+          <td>Lean 4 kernel check</td>
+          <td><span class="pill-ok">PASS</span></td>
+          <td><code>lean_rc = 0</code>, empty <code>stdout</code>, empty <code>stderr</code></td>
+        </tr>
+        <tr>
+          <td>Drive checkpoint resume</td>
+          <td><span class="pill-ok">PASS</span></td>
+          <td>All 7 checkpoints written atomically; verified skip-on-rerun locally</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Theorems Verified by Lean 4 Kernel (<code>decide</code>)</h3>
+    <ul>
+      <li><code>lyapunov_matrix_eq</code> — exact integer-cleared &minus;(A<sup>T</sup>P + PA) = R</li>
+      <li><code>P_symmetric</code>, <code>V_sos_weights_positive</code>, <code>V_equals_sos</code>, <code>V_sos_full_rank</code> — strict positive definiteness of V(x) = x<sup>T</sup>Px via exact LDL<sup>T</sup> sum-of-squares</li>
+      <li><code>R_symmetric</code>, <code>R_sos_weights_positive</code>, <code>R_equals_sos</code>, <code>R_sos_full_rank</code> — strict positive definiteness of &minus;dV/dt(x) = x<sup>T</sup>Rx</li>
+      <li><code>equilibrium_translation_check</code> — exact equilibrium residuals equal zero in scaled integers</li>
+    </ul>
+  </section>
+
+  <!-- CODE -->
+  <section id="tab-proof" class="panel">
+    <h2>4. Generated Artifacts</h2>
+
+    <div class="code-header">
+      <span>DCMotorPI_flat.mo (actual OpenModelica output)</span>
+      <button class="btn copy-btn" style="padding:3px 10px;font-size:11px;" onclick="copyCode('code-mo', this)">Copy</button>
+    </div>
+    <pre id="code-mo">class DCMotorPI "DC motor with PI speed controller (continuous, rational params)"
+  parameter Real R = 2.0;
+  parameter Real L = 0.5;
+  parameter Real Kt = 0.1;
+  parameter Real Ke = 0.1;
+  parameter Real J = 0.02;
+  parameter Real b = 0.01;
+  parameter Real Kp = 5.0;
+  parameter Real Ki = 20.0;
+  parameter Real w_ref = 10.0;
+  Real i(start = 0.0) "Armature current [A]";
+  Real w(start = 0.0) "Angular velocity [rad/s]";
+  Real z(start = 0.0) "Integrator state [rad]";
+  Real e "Speed error [rad/s]";
+  Real u "Control voltage [V]";
+equation
+  e = w_ref - w;
+  u = Kp * e + Ki * z;
+  L * der(i) = u - R * i - Ke * w;
+  J * der(w) = Kt * i - b * w;
+  der(z) = e;
+end DCMotorPI;</pre>
+
+    <div class="code-header">
+      <span>DCMotorPI_Proof.lean (kernel-verified, zero Mathlib)</span>
+      <button class="btn copy-btn" style="padding:3px 10px;font-size:11px;" onclick="copyCode('code-lean', this)">Copy</button>
+    </div>
+    <pre id="code-lean">namespace DCMotorPI
+
+def matMul (M N : List (List Int)) : List (List Int) :=
+  M.map fun row =>
+    (List.range N.head!.length).map fun j =>
+      (List.zipWith (fun a b => a * b) row (N.map fun r => r.getD j 0)).foldl (· + ·) 0
+
+def transpose (M : List (List Int)) : List (List Int) :=
+  match M with
+  | [] => []
+  | r :: _ => (List.range r.length).map fun j => M.map fun row => row.getD j 0
+
+def matAdd (M N : List (List Int)) : List (List Int) :=
+  List.zipWith (fun r1 r2 => List.zipWith (· + ·) r1 r2) M N
+
+def matScale (s : Int) (M : List (List Int)) : List (List Int) :=
+  M.map fun row => row.map (fun v => s * v)
+
+def outerSOS (terms : List (Int × List Int)) : List (List Int) :=
+  terms.foldl
+    (fun acc (c, q) =>
+      let rank1 := q.map fun qi => q.map fun qj => c * qi * qj
+      matAdd acc rank1)
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+
+def A_scale : Int := 10
+def A_int : List (List Int) := [
+    [-40, -102, 400],
+    [50, -5, 0],
+    [0, -10, 0]
+  ]
+
+def P_scale : Int := 30800
+def P_int : List (List Int) := [
+    [31525, 22140, -385],
+    [22140, 84160, -252508],
+    [-385, -252508, 1015781]
+  ]
+
+def R_scale : Int := 1
+def R_int : List (List Int) := [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1]
+  ]
+
+def V_sos_terms : List (Int × List Int) := [
+  (318083, [6305, 4428, -77]),
+  (272, [0, 318083, -1169381]),
+  (35483655110904, [0, 0, 1])
+]
+
+def R_sos_terms : List (Int × List Int) := [
+  (1, [1, 0, 0]),
+  (1, [0, 1, 0]),
+  (1, [0, 0, 1])
+]
+
+theorem lyapunov_matrix_eq :
+    matScale (-R_scale) (matAdd (matMul (transpose A_int) P_int) (matMul P_int A_int))
+    = matScale (A_scale * P_scale) R_int := by
+  decide
+
+theorem P_symmetric : P_int = transpose P_int := by decide
+theorem V_sos_weights_positive : V_sos_terms.all (fun (c, _) => c > 0) = true := by decide
+theorem V_equals_sos : matScale 401102663 P_int = matScale 1 (outerSOS V_sos_terms) := by decide
+
+theorem R_symmetric : R_int = transpose R_int := by decide
+theorem R_sos_weights_positive : R_sos_terms.all (fun (c, _) => c > 0) = true := by decide
+theorem R_equals_sos : matScale 1 R_int = matScale 1 (outerSOS R_sos_terms) := by decide
+
+def det3 (M : List (List Int)) : Int :=
+  let a := (M.getD 0 []).getD 0 0; let b := (M.getD 0 []).getD 1 0; let c := (M.getD 0 []).getD 2 0
+  let d := (M.getD 1 []).getD 0 0; let e := (M.getD 1 []).getD 1 0; let f := (M.getD 1 []).getD 2 0
+  let g := (M.getD 2 []).getD 0 0; let h := (M.getD 2 []).getD 1 0; let i := (M.getD 2 []).getD 2 0
+  a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+
+theorem V_sos_full_rank : det3 (V_sos_terms.map (·.2)) ≠ 0 := by decide
+theorem R_sos_full_rank : det3 (R_sos_terms.map (·.2)) ≠ 0 := by decide
+
+theorem equilibrium_translation_check :
+    let R_s : Int := 2; let Kt_s : Int := 1; let Ke_s : Int := 1; let b_s : Int := 1
+    let Kp_s : Int := 5; let Ki_s : Int := 20; let w_ref_s : Int := 200
+    let i_s : Int := 20; let w_s : Int := 200; let z_s : Int := 3; let u_s : Int := 60
+    let e_s : Int := w_ref_s - w_s
+    e_s = 0 ∧
+    u_s = Kp_s * e_s + Ki_s * z_s ∧
+    10 * u_s - 10 * R_s * i_s - Ke_s * w_s = 0 ∧
+    Kt_s * i_s * 10 - b_s * w_s = 0 := by
+  decide
+
+end DCMotorPI</pre>
+  </section>
+
+  <!-- GAPS & ROADMAP -->
+  <section id="tab-gaps" class="panel">
+    <h2>5. Honest Limitations &amp; Next Milestones</h2>
+
+    <div class="callout">
+      <strong>Scope note:</strong> This POC validates infrastructure, speed, and exact Lean 4 kernel checking. It is not yet a publishable research result.
+    </div>
+
+    <h3>Current Gaps (To Close Next)</h3>
+    <ol>
+      <li><strong>Automated flat-Modelica parser:</strong> <code>omc</code> flattened <code>DCMotorPI.mo</code> for real, but Step 4 still encoded the rational ODE in Python instead of parsing <code>DCMotorPI_flat.mo</code> automatically and generating the Lean translation check.</li>
+      <li><strong>Linear testbed only:</strong> The DC motor + PI model is linear (x&#775; = Ax). The paper's novelty requires <strong>nonlinear / polynomial / rational models</strong> from the Modelica Standard Library and Buildings library, where AI synthesis and SOS tightening are genuinely needed.</li>
+      <li><strong>Algebraic vs. trajectory-level semantics:</strong> The proof verifies exact matrix and SOS identities in Lean 4 without yet importing a continuous ODE stability library (e.g., Mathlib / <code>lyapunov-odes-lean</code>) to prove asymptotic stability of solutions.</li>
+    </ol>
+
+    <h3>Proposed Next Milestones</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>Deliverable</th>
+          <th>Success Criterion</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Parser &amp; Checker</strong></td>
+          <td>Automated parser from <code>omc</code> flat output to Lean ODE AST</td>
+          <td>Zero hand-transcribed equations for polynomial continuous models</td>
+        </tr>
+        <tr>
+          <td><strong>2. Benchmark Suite</strong></td>
+          <td>20–50 continuous models from MSL &amp; Buildings</td>
+          <td>Automated batch sweep on Colab with persistent Drive checkpoints</td>
+        </tr>
+        <tr>
+          <td><strong>3. Hybrid AI Loop</strong></td>
+          <td>Gemini proposal + SOS tightening + Jev-style decision router</td>
+          <td>Measurable solve-rate / cost improvement over generative-only baseline</td>
+        </tr>
+        <tr>
+          <td><strong>4. Paper Result</strong></td>
+          <td>Formal certificates (and ideally a verified counterexample)</td>
+          <td>At least one surprising finding or new bound on real library models</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Reproducibility Files</h3>
+    <ul>
+      <li>Executed Colab notebook (with outputs): <code>poc/colab_poc_executed.ipynb</code></li>
+      <li>Resumable step runner: <code>poc/run_poc.py</code></li>
+      <li>Persistent Colab Drive directory: <code>/content/drive/MyDrive/modelica_lean_poc/</code></li>
+    </ul>
+  </section>
+
+  <footer>
+    Self-contained interactive research brief &bull; Works offline &bull; Print-friendly (save as PDF via browser print dialog)
+  </footer>
+</div>
+
+<script>
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  const panel = document.getElementById('tab-' + id);
+  if (panel) panel.classList.add('active');
+  const btn = document.querySelector('nav.tabs button[data-tab="' + id + '"]');
+  if (btn) btn.classList.add('active');
+}
+
+function copyCode(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.innerText).then(() => {
+    const old = btn.innerText;
+    btn.innerText = 'Copied!';
+    setTimeout(() => { btn.innerText = old; }, 1400);
+  });
+}
+</script>
+</body>
+</html>
